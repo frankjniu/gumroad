@@ -105,6 +105,7 @@ export const HomeFooter = ({ currencySelector = false }: { currencySelector?: bo
             <FooterLink href={Routes.sell_3d_path()}>Sell 3D models</FooterLink>
             <FooterLink href={Routes.saas_path()}>Sell SaaS</FooterLink>
             <FooterLink href={Routes.alternative_path("patreon")}>Patreon alternative</FooterLink>
+            <FooterLink href={Routes.alternative_path("payhip")}>Payhip alternative</FooterLink>
             <FooterLink href={Routes.alternative_path("lemon-squeezy")}>Lemon Squeezy alternative</FooterLink>
             <FooterLink href={Routes.terms_path()}>Terms of Service</FooterLink>
             <FooterLink href={Routes.privacy_path()}>Privacy Policy</FooterLink>

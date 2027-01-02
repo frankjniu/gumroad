@@ -365,6 +365,7 @@ describe HomeController do
         "Sell 3D models" => "/sell/3d",
         "Sell SaaS" => "/saas",
         "Patreon alternative" => "/patreon-alternative",
+        "Payhip alternative" => "/payhip-alternative",
         "Lemon Squeezy alternative" => "/lemon-squeezy-alternative"
       )
     end
@@ -418,6 +419,9 @@ describe HomeController do
       get :alternative, params: { competitor: "patreon" }
       expect(Nokogiri::HTML(response.body).text).to include("outside the US and Canada comes out of the price")
 
+      get :alternative, params: { competitor: "payhip" }
+      expect(Nokogiri::HTML(response.body).at_css("#faq").text).to include("outside the US and Canada comes out of the price")
+
       get :saas
       expect(Nokogiri::HTML(response.body).at_css("[data-saas-calc-result-panel]").text).to include("outside the US and Canada comes out of the price")
 
@@ -432,6 +436,8 @@ describe HomeController do
       expect(response.body).not_to include("$100,000")
       get :alternative, params: { competitor: "patreon" }
       expect(response.body).not_to include("$100,000")
+      get :alternative, params: { competitor: "payhip" }
+      expect(response.body).not_to include("$100,000")
 
       Feature.activate(:annual_high_volume_seller_fee)
 
@@ -444,6 +450,30 @@ describe HomeController do
       document = Nokogiri::HTML(response.body)
       expect(document.at_css("#comparison").text).to include("After $100,000 in a year, you keep the 5% rate through December 31.")
       expect(document.at_css("#faq").text).to include("reach $20,000 in a calendar month or $100,000 in a calendar year")
+
+      get :alternative, params: { competitor: "payhip" }
+      expect(Nokogiri::HTML(response.body).at_css("#comparison").text).to include("After $100,000 in a year, you keep the 5% rate through December 31.")
+    end
+
+    it "tells sellers with a custom fee on the Lemon Squeezy and Patreon pages that it still applies" do
+      Feature.activate(:alternative_pages)
+
+      %w[lemon-squeezy patreon].each do |competitor|
+        get :alternative, params: { competitor: }
+        expect(Nokogiri::HTML(response.body).at_css("#faq").text).to include("If you have a custom fee, it still applies.")
+      end
+    end
+
+    it "tells sellers that Payhip costs less per sale, and what our fee covers" do
+      Feature.activate(:alternative_pages)
+      get :alternative, params: { competitor: "payhip" }
+
+      document = Nokogiri::HTML(response.body)
+      expect(document.at_css("#comparison").text.squish).to include("Payhip charges less per sale.", "and answer payment disputes.")
+      fees = document.css("#comparison tbody tr").first.css("td").map { _1.text.squish }
+      expect(fees.first).to include("10% + $0.50", "Card processing (2.9% + $0.30)")
+      expect(fees.last).to include("5% On the free plan.")
+      expect(document.at_css("#faq").text).to include("you keep $12.26 on Gumroad and about $13.50 on Payhip's free plan")
     end
 
     it "counts down the days until Lemon Squeezy stops payments" do
@@ -528,7 +558,7 @@ describe HomeController do
       $redis.del(RedisKey.prev_week_payout_usd)
     end
 
-    { "lemon-squeezy" => "Lemon Squeezy", "patreon" => "Patreon" }.each do |slug, name|
+    { "lemon-squeezy" => "Lemon Squeezy", "patreon" => "Patreon", "payhip" => "Payhip" }.each do |slug, name|
       context "for #{name}" do
         context "when the alternative_pages flag is off" do
           it "returns 404" do
@@ -566,7 +596,6 @@ describe HomeController do
             document = Nokogiri::HTML(response.body)
             expect(document.at_css("h1").text).to include(name)
             expect(document.text.squish).to include("our standard fee on new direct sales drops to 5% + $0.50")
-            expect(document.at_css("#faq").text).to include("If you have a custom fee, it still applies.")
             expect(document.at_css(%(link[rel="canonical"]))["href"]).to eq(alternative_url(competitor: slug))
             expect(document.css(%(a[href="#{signup_path}"])).map { _1.text.squish }).to include("Sign up for Gumroad")
             expect(document.css(%(a[href="#{features_path}"])).map { _1.text.squish }).to include("See all features")

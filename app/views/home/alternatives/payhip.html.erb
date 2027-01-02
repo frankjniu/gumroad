@@ -1,0 +1,117 @@
+<%
+  link_class = "underline underline-offset-4 hover:no-underline"
+  payhip_help_link = ->(text, article) { link_to(text, "https://help.payhip.com/article/#{article}", class: link_class, rel: "noopener nofollow", target: "_blank") }
+
+  fixed_fee = "+ #{formatted_dollar_amount(Purchase::GUMROAD_FIXED_FEE_CENTS)}"
+
+  rows = [
+    { label: "Fee per sale",
+      gumroad: { value: fee_percentage(Purchase::GUMROAD_FLAT_FEE_PER_THOUSAND), plus: fixed_fee, note: "For each direct sale, with no monthly fee. Card processing (#{card_processing_fee}) or PayPal fees are extra." },
+      other: { value: "5%", note: "On the free plan. PayPal or Stripe fees are extra." } },
+    { label: "After #{high_volume_monthly_threshold} in a month",
+      gumroad: { value: fee_percentage(User::HIGH_VOLUME_FEE_PER_THOUSAND), plus: fixed_fee, note: "The standard rate drops automatically on new direct sales. It resets on the first of each month.#{" After #{high_volume_yearly_threshold} in a year, you keep the #{fee_percentage(User::HIGH_VOLUME_FEE_PER_THOUSAND)} rate through December 31." if yearly_high_volume_fee_offered?}" },
+      other: { value: "5%", note: "The rate stays the same. Paid plans cost $29 a month with a 2% fee, or $99 a month with no Payhip fee." } },
+    { label: "When you get paid",
+      gumroad: { value: "Every week", note: "We hold each sale for at least 7 days. Then we pay by bank deposit or PayPal, once your balance reaches the minimum for your country." },
+      other: { value: "After each sale", note: "The money goes straight to your own PayPal or Stripe account." } },
+    { label: "Sales tax and VAT",
+      gumroad: { check: true, value: "We collect and pay it", note: "Sales tax, VAT, and GST, worldwide." },
+      other: { check: true, value: "US, Canada, EU, and UK", note: safe_join(["In the EU and UK, only for digital products. You handle four US states, Quebec's sales tax, and other countries. ", payhip_help_link.call("See Payhip's tax rules", "392-us-sales-tax")]) } },
+    { label: "Payment disputes",
+      gumroad: { check: true, value: "We answer them", note: "If the buyer wins, you lose what you earned from the sale but pay no dispute fee. For card disputes under $15, we answer only if you send us details." },
+      other: { value: "You answer them", note: safe_join(["In your PayPal or Stripe account. ", payhip_help_link.call("See Payhip's advice on disputes", "287-protect-yourself-against-chargebacks")]) } },
+    { label: "Marketplace",
+      gumroad: { check: true, value: "Discover", note: safe_join(["When Discover brings the buyer, our fee is a flat #{discover_fee}, with processing included. ", link_to("See what sells on Discover", discover_path, class: link_class)]) },
+      other: { check: true, value: "Digital products only", note: "Payhip charges no extra fee when its marketplace brings the buyer." } },
+    { label: "Printed books",
+      gumroad: { value: "You print and ship them", note: "Your account must be #{User::MIN_ACCOUNT_AGE_FOR_PHYSICAL_PRODUCTS.in_days.to_i} days old, with one completed payout and #{formatted_dollar_amount(User::MIN_SALES_CENTS_VALUE_FOR_PHYSICAL_PRODUCTS)} in total sales." },
+      other: { value: "Printed for each order", note: "Through Bookvault, a print service you connect. You can also ship copies yourself." } }
+  ]
+
+  panels = [
+    { image: "features/features-4.svg", color: "bg-yellow", title: "Prices in the buyer's currency",
+      body: "Set one price, and buyers can pay by card in their own currency. A $20 product can show as €19. Your earnings stay the same." },
+    { image: "features/home-feature-4.svg", color: "bg-purple", title: "Run your store from Claude or ChatGPT",
+      body: safe_join(["Ask your assistant to draft a product, write an email, or list your sales. You check each email and send it. ", link_to("See how to connect your assistant", help_center_article_path("355-connect-ai-assistants-to-gumroad"), class: link_class)]) },
+    { image: "discover/education.svg", color: "bg-green", title: "Sell the ebook and the paperback together",
+      body: safe_join(["Buyers choose the version they want. If they choose the paperback, they give you an address and pay the shipping you set. ", link_to("See how to sell ebooks", sell_ebooks_path, class: link_class)]) }
+  ]
+
+  questions = [
+    { question: "Should I use Gumroad or Payhip?",
+      answer: "Choose Payhip if you want the lowest fee per sale, or if you want each book printed when it sells. Choose Gumroad if you want us to take the payments, answer disputes, and handle sales tax in more countries." },
+    { question: "Is Gumroad cheaper than Payhip?",
+      answer: safe_join(["No. When a US buyer pays for a $15 ebook by card, you keep #{kept_from_direct_sale(15_00)} on Gumroad and about $13.50 on Payhip's free plan with Stripe. On new accounts, any VAT or GST we collect from buyers outside the US and Canada comes out of the price, so you keep less on those sales. You can have it added at checkout instead. ", link_to("See how to change your tax setting", help_center_article_path("121-sales-tax-on-gumroad", anchor: "include-tax-in-your-prices"), class: link_class)]) },
+    { question: "Do I need my own PayPal or Stripe account?",
+      answer: safe_join(["Not in most countries. We take the payments and deposit your money in your bank account. In some countries we pay through PayPal, so you need a PayPal account there. ", link_to("See how you get paid in your country", help_center_article_path("13-getting-paid", anchor: "bank-account"), class: link_class)]) },
+    { question: "Is Gumroad a merchant of record?",
+      answer: safe_join(["Yes. That means buyers pay us, and we collect the sales tax and pay it to the tax authorities. ", link_to("See how we handle sales tax", help_center_article_path("121-sales-tax-on-gumroad"), class: link_class)]) },
+    { question: "Can I move my products from Payhip?",
+      answer: "Yes, by hand. Create each product on Gumroad, upload its files, and replace your Payhip links. We cannot import customers or subscribers." }
+  ]
+%>
+
+<%= render layout: "home/alternatives/hero", locals: {
+  eyebrow: "Gumroad vs Payhip",
+  title: "A Payhip alternative with payments built in",
+  description: safe_join(["Buyers pay us, and we pay you every week. You don't need your own Stripe account. After #{high_volume_monthly_threshold} in monthly sales, our standard fee on new direct sales drops to ", tag.span(high_volume_fee, class: "whitespace-nowrap"), "."]),
+  points: ["Bank deposits in most countries", "We answer payment disputes"],
+  copy_color: "bg-green",
+  scene_color: "bg-yellow",
+  secondary: { text: "Compare fees", url: "#comparison" }
+} do %>
+  <div class="relative aspect-square">
+    <div class="absolute inset-x-0 top-0 overflow-hidden rounded-[2.5cqw] border border-black bg-gray shadow-[1.6cqw_1.6cqw_0_#000]">
+      <div class="flex items-center gap-[3cqw] border-b border-black bg-white px-[5cqw] py-[3.5cqw]">
+        <%= image_tag "about/book-gumhead.svg", alt: "", class: "size-[11cqw] rounded-full" %>
+        <div class="text-[5.4cqw] font-medium leading-tight">New sale</div>
+        <div class="ml-auto rounded-[1cqw] border border-black bg-pink px-[3.4cqw] py-[1.4cqw] text-[3.8cqw] leading-tight tabular-nums">$15</div>
+      </div>
+      <div class="p-[5cqw] pb-[34cqw]">
+        <div class="overflow-hidden rounded-[2cqw] border border-black bg-white">
+          <% ["Payment taken", "Sales tax collected", "File sent to the buyer"].each do |step| %>
+            <div class="flex items-center gap-[3cqw] border-black px-[4cqw] py-[2.6cqw] text-[4.2cqw] leading-tight not-last:border-b">
+              <svg class="size-[4.6cqw] shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.5 3.5L13 4.5" /></svg>
+              <span><%= step %></span>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+    <div class="hero-coin absolute bottom-0 left-[9%] w-[35%]" data-parallax-intensity="-0.012" data-scroll-intensity="-0.03">
+      <div class="-rotate-3">
+        <%= render "home/alternatives/scene_product", image: "discover/writing.svg", color: "bg-orange", title: "E-book", price: "$15" %>
+      </div>
+    </div>
+    <div class="hero-coin absolute bottom-[2%] right-[8%] w-[35%]" data-parallax-intensity="0.016" data-scroll-intensity="-0.04">
+      <div class="rotate-3">
+        <%= render "home/alternatives/scene_product", image: "features/sales-graph.svg", color: "bg-purple", title: "Paid", price: "Weekly" %>
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<%= render "home/alternatives/comparison_table",
+  competitor: "Payhip",
+  heading: "Gumroad vs Payhip fees",
+  intro: "Payhip charges less per sale. Our fee covers more of the work: we take the payments, pay sales tax in more countries, and answer payment disputes.",
+  rows: rows,
+  source_name: "payhip.com/pricing",
+  source_url: "https://payhip.com/pricing",
+  checked: "January 2027" %>
+
+<%= render "home/alternatives/feature_panels", title: "What else you get on Gumroad", panels: panels %>
+
+<%= render "home/alternatives/proof",
+  quote: "I love Gumroad because it can't be any simpler. I upload a file, set a price, and I can start selling on the internet. The money I make from my sales lands directly in my bank account every Friday.",
+  name: "Daniel Vassallo",
+  sells: "Sells business insights and expertise",
+  avatar: "creators/daniel-full.png" %>
+
+<%= render "home/alternatives/faq", heading: "Questions about Gumroad", items: questions %>
+
+<%= render "home/shared/section_cta", title: "Start selling<br>on Gumroad", button_text: "Sign up for Gumroad" %>
+
+<%= render "home/shared/footer" %>
+
+<%= render "home/shared/hero_parallax" %>

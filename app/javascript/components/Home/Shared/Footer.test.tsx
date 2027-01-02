@@ -37,6 +37,7 @@ it("links to the comparison pages", () => {
   render(<HomeFooter />);
 
   expect(screen.getByRole("link", { name: "Patreon alternative" }).getAttribute("href")).toBe("/patreon-alternative");
+  expect(screen.getByRole("link", { name: "Payhip alternative" }).getAttribute("href")).toBe("/payhip-alternative");
   expect(screen.getByRole("link", { name: "Lemon Squeezy alternative" }).getAttribute("href")).toBe(
     "/lemon-squeezy-alternative",
   );

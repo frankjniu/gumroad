@@ -3,7 +3,7 @@
 require "spec_helper"
 
 describe "alternative page routes" do
-  %w[lemon-squeezy patreon].each do |competitor|
+  %w[lemon-squeezy patreon payhip].each do |competitor|
     it "routes GET /#{competitor}-alternative to home#alternative" do
       expect(
         Rails.application.routes.recognize_path("http://#{DOMAIN}/#{competitor}-alternative", method: :get)

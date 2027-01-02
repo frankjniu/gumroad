@@ -192,6 +192,10 @@ class HomeController < ApplicationController
       title: "Patreon alternative for memberships and products: Gumroad",
       description: "Compare Gumroad and Patreon: fees, membership tiers, one-time sales, and how people find you. See when each one costs less.",
     },
+    "payhip" => {
+      title: "Gumroad vs Payhip: fees, payouts, and sales tax compared",
+      description: "Payhip takes 5% and Gumroad takes 10% + 50¢, before card fees. See what each price includes: payouts, sales tax, disputes, and a marketplace.",
+    },
   }.freeze
 
   LEMON_SQUEEZY_PAYMENTS_END_ON = Date.new(2027, 3, 31)
