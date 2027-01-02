@@ -192,6 +192,8 @@ The preview app URL is `https://<app>.apps.staging.gumroad.org`, where `<app>` i
 
 When the branch has an open pull request, the URL is also posted there as a GitHub deployment: look for the "View deployment" button (and the Deployments section), which shows the deploy in progress and links to the running app once it is ready. The deployment environment is named `preview/<app>`; deployments are created against the commit SHA, so query the Deployments API by environment rather than by ref.
 
+Preview apps send no email. The app's log shows what it would have sent.
+
 Deployments are removed automatically when the associated branch is deleted in the repository.
 
 ### Rails console on a preview app
@@ -235,6 +237,9 @@ bundle exec rake "preview_qa:seed_dead_job[RecurringChargeWorker,123]"
 
 # Run a worker inline, e.g. to force a renewal charge attempt
 bundle exec rake "preview_qa:run_worker[RecurringChargeWorker,123]"
+
+# Create a staff account, which can open /admin/features and /admin/sidekiq, and print how to sign in
+bundle exec rake preview_qa:create_staff
 
 # Inspect a subscription after a QA run: renewal timing, mandate linkage, recent charges (read-only)
 bundle exec rake "preview_qa:inspect_subscription[<subscription external_id>]"

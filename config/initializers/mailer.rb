@@ -104,6 +104,8 @@ case Rails.env
 when "production", "staging"
   Rails.application.config.action_mailer.delivery_method = :smtp
   Rails.application.config.action_mailer.smtp_settings = default_smtp_settings
+  # Preview apps render and log emails, and send none.
+  Rails.application.config.action_mailer.perform_deliveries = false if Rails.env.staging? && ENV["BRANCH_DEPLOYMENT"] == "true"
 when "test"
   Rails.application.config.action_mailer.delivery_method = :test
 when "development"

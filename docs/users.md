@@ -16,7 +16,7 @@ Running `bin/rails db:prepare` seeds the database with the following users:
 
 The primary user is `seller@gumroad.com`. This user also:
 
-- is an internal admin (can visit `/admin`)
+- is an internal admin in development (can visit `/admin/features` and `/admin/sidekiq`). On a preview app, create a staff account with the [`preview_qa:create_staff`](deploying.md#seeding-qa-state-with-preview_qa-rake-tasks) task
 - has payout privilege
 - has risk privilege
 - is eligible to create service products (has an account older than `User::MIN_AGE_FOR_SERVICE_PRODUCTS`)

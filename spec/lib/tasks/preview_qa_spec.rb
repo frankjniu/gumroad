@@ -47,6 +47,7 @@ describe "preview_qa rake tasks" do
         preview_qa:seed_dead_job
         preview_qa:run_worker
         preview_qa:inspect_subscription
+        preview_qa:create_staff
       ]
     end
 
@@ -265,6 +266,22 @@ describe "preview_qa rake tasks" do
       expect do
         run_task("preview_qa:inspect_subscription", "nonexistent")
       end.to raise_error(SystemExit)
+    end
+  end
+
+  describe "preview_qa:create_staff" do
+    it "creates a staff account that signs in with the printed password" do
+      output = StringIO.new
+      allow($stdout).to receive(:write) { |*strings| output.write(*strings) }
+
+      expect { run_task("preview_qa:create_staff") }.to change(User, :count).by(1)
+
+      staff = User.last
+      expect(staff).to be_is_team_member
+      expect(staff).to be_confirmed
+      expect(staff).to be_compliant
+      password = output.string[/with #{Regexp.escape(staff.email)} and (\h{48})\./, 1]
+      expect(staff.valid_password?(password)).to be(true)
     end
   end
 

@@ -7,7 +7,8 @@ if seller.blank?
   seller.name = "Seller"
   seller.username = "seller"
   seller.confirmed_at = Time.current
-  seller.is_team_member = true
+  # Staff accounts on preview apps come from the preview_qa:create_staff task.
+  seller.is_team_member = Rails.env.development?
   seller.user_risk_state = "compliant"
   seller.password = SecureRandom.hex(24)
 
@@ -48,4 +49,14 @@ TeamMembership::ROLES.excluding(TeamMembership::ROLE_OWNER).each do |role|
 
   user.create_owner_membership_if_needed!
   user.user_memberships.create!(user:, seller:, role:)
+end
+
+# Accepting a team invitation from this account makes a user staff, so nobody may sign up with its address.
+unless User.exists?(email: ApplicationMailer::ADMIN_EMAIL)
+  User.create!(
+    email: ApplicationMailer::ADMIN_EMAIL,
+    confirmed_at: Time.current,
+    user_risk_state: "compliant",
+    password: SecureRandom.hex(24)
+  )
 end

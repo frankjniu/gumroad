@@ -218,6 +218,24 @@ if PreviewQa.safe_environment?
       end
     end
 
+    desc "Create a staff account with a random password and print how to sign in"
+    task create_staff: :environment do
+      PreviewQa.ensure_safe_environment!
+
+      password = SecureRandom.hex(24)
+      staff = User.create!(
+        email: "staff-#{SecureRandom.hex(4)}@gumroad.com",
+        name: "Staff",
+        confirmed_at: Time.current,
+        user_risk_state: "compliant",
+        is_team_member: true,
+        password:
+      )
+
+      puts "Created staff account #{staff.external_id} (id #{staff.id})."
+      puts "Sign in at #{PROTOCOL}://#{DOMAIN}/login with #{staff.email} and #{password}. The two-factor code is #{User::DEFAULT_AUTH_TOKEN}."
+    end
+
     desc "Run a Sidekiq worker inline (synchronously). Usage: preview_qa:run_worker[RecurringChargeWorker,123]"
     task :run_worker, [:worker_class] => :environment do |_task, args|
       PreviewQa.ensure_safe_environment!
